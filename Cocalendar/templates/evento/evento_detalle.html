@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}Detalle Evento: {{ evento.titulo|capfirst }}{% endblock %}
+
+{% block content %}
+    <div class="card-minimal">
+        
+        <h1 class="page-title">
+            📅 Detalles del Evento: {{ evento.titulo|capfirst }}
+        </h1>
+
+        <hr class="settings-divider">
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        
+        <h2 class="settings-section-title">📈 Información General</h2>
+        <p class="settings-description">
+            Detalles básicos del evento y información de organización.
+        </p>
+
+        <div class="form-group">
+            <div class="group-card" style="border-left: 5px solid {{ evento.id_grupo.color|default:'#6D8B89' }};">
+                <div class="group-info-link">
+                    <span class="group-title">{{ evento.id_grupo.titulo|capfirst }}</span>
+                    <span class="group-creator">
+                        👤 Creador: {{ evento.id_creador.nombre|capfirst }}
+                        <br>
+                        📋 Descripción: {{ evento.descripcion|default:"Sin descripción." }}
+                        <br>
+                        📍 Lugar: {{ evento.lugar|default:"No especificado." }}
+                    </span>
+                </div>
+                {% if evento.id_creador == user %}
+                <div class="group-actions">
+                    <a href="{% url 'evento:evento_editar' pk=evento.pk %}" class="btn-pill-style-dark" style="padding: 8px 16px; font-size: 14px; margin-right: 8px;">
+                        ✏️ Editar
+                    </a>
+                    <a href="{% url 'evento:evento_eliminar' pk=evento.pk %}" class="btn-pill-style-danger" style="padding: 8px 16px; font-size: 14px;">
+                        🗑️ Eliminar
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <hr class="settings-divider">
+
+        <h2 class="settings-section-title">⏰ Fecha y Hora del Evento</h2>
+        <p class="settings-description">
+            Información sobre las fechas programadas o en votación.
+        </p>
+
+        <div class="form-group">
+            
+            <div class="form-group">
+            {% if evento.tipo == 'D' %}
+                
+            <div class="group-card" style="border-left: 5px solid #28a745;">
+                <div class="group-info-link">
+                    <span class="group-title">🎉 Evento Confirmado</span>
+                    <span class="group-creator">
+                        📅 Inicio: {{ evento.fecha_inicio|date:"j N Y, H:i" }}
+                        <br>
+                        🕚 Fin: {{ evento.fecha_fin|date:"j N Y, H:i" }}
+                    </span>
+                </div>
+            </div>
+            
+            {% elif evento.tipo == 'P' %}
+                
+                {# Verificar si el evento aún no ha sido definido por votación #}
+                {% if evento.fecha_inicio and evento.fecha_fin %}
+                    
+                    <div class="group-card" style="border-left: 5px solid #17a2b8;">
+                        <div class="group-info-link">
+                            <span class="group-title">✅ Evento Definido por Votación</span>
+                            <span class="group-creator">
+                                🏆 Fecha Final: {{ evento.fecha_inicio|date:"j N Y, H:i" }}
+                                <br>
+                                🕚 Fin: {{ evento.fecha_fin|date:"j N Y, H:i" }}
+                            </span>
+                        </div>
+                    </div>
+
+                {% elif encuesta_fechas %}
+                    
+                    {% now "Y-m-d H:i:s" as now_date %}
+                    
+                    <h2 class="settings-section-title">Estado de Votación</h2>
+                    
+                    {% if encuesta_fechas.votacion_cerrada %}
+                        <div class="group-card">
+                            <div class="group-info">
+                                <span class="group-name">🗳️ Votación Cerrada</span>
+                                <span class="group-description">La votación cerró sin una opción ganadora con votos. El evento sigue como Propuesto sin fecha definida.</span>
+                            </div>
+                        </div>
+                    {% elif encuesta_fechas.fecha_limite_votacion|date:"Y-m-d H:i:s" < now_date %}
+                        <div class="group-card">
+                            <div class="group-info">
+                                <span class="group-name">⚠️ Procesando Resultados</span>
+                                <span class="group-description">El límite para votar ({{ encuesta_fechas.fecha_limite_votacion|date:"j N Y, H:i" }}) ha pasado. El resultado está siendo determinado. Recarga la página.</span>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="group-card">
+                            <div class="group-info">
+                                <span class="group-name">⏳ Votación en Curso</span>
+                                <span class="group-description">El límite para votar es hasta: <strong>{{ encuesta_fechas.fecha_limite_votacion|date:"j N Y, H:i" }}</strong></span>
+                            </div>
+                        </div>
+                        
+                        <h3 class="settings-section-title">Opciones de Fechas</h3>
+                        {% for opcion in encuesta_fechas.opciones.all %}
+                            <div class="group-card">
+                                <div class="group-info">
+                                    <span class="group-name">{{ opcion.fecha_inicio|date:"j N Y, H:i" }} {% if opcion.fecha_fin %}a {{ opcion.fecha_fin|date:"H:i" }}{% endif %}</span>
+                                    <span class="group-description">Votos recibidos: {{ opcion.votos.count }}</span>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="group-card">
+                                <div class="group-info">
+                                    <span class="group-description">No hay opciones de fecha definidas.</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+
+                    {% endif %}
+                {% else %}
+                    <div class="group-card">
+                        <div class="group-info">
+                            <span class="group-name">  Error de Configuración</span>
+                            <span class="group-description">Evento de tipo Propuesto sin encuesta de fechas asociada.</span>
+                        </div>
+                    </div>
+                {% endif %}
+            {% endif %}
+
+        {% if bloqueadores_evento %}
+            <h2 class="settings-section-title">Advertencias</h2>
+            
+            {% with nombres_unidos=bloqueadores_evento|join:", " %}
+                <div class="group-card" style="border-left: 4px solid #ff9800; background-color: #fff8e1;">
+                    <div class="group-info">
+                        <span class="group-name">
+                            {% if usuario_es_bloqueador %}
+                                 Conflicto de Disponibilidad Personal
+                            {% else %}
+                                ⚠️ Conflicto de Fechas con Miembros
+                            {% endif %}
+                        </span>
+                        <span class="group-description">
+                            {% if usuario_es_bloqueador %}
+                                La fecha de este evento ({{ evento.fecha_inicio|date:"d/m/Y" }}) coincide con un día que has marcado como no disponible.
+                            {% else %}
+                                La fecha {{ evento.fecha_inicio|date:"d/m/Y" }} ha sido marcada como no disponible por: <strong>{{ nombres_unidos }}</strong>.
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            {% endwith %}
+        {% endif %}
+        
+        <div class="group-actions">
+            <a href="{% url 'calendario:ver_calendario' %}" class="btn-pill-style-light">
+                ← Volver
+            </a>
+        </div>
+        
+    </div>
+</div>
+{% endblock %}

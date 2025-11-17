@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+
+{% block title %}Mis Notificaciones{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="card-minimal">
+        <h1 class="page-title">🔔 Mis Notificaciones</h1>
+        
+        {% if notificaciones %}
+            <div class="mb-3">
+                <form id="mark-all-form" method="post" action="{% url 'notificacion:marcar_leida' %}" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="id" value="all">
+                    <button type="submit" class="btn-pill-style-dark">
+                        Marcar Todas como Leídas
+                    </button>
+                </form>
+                
+                <!-- TEST: Botón para probar JSON simple -->
+                <button id="test-json-btn" type="button" class="btn btn-info btn-sm ms-2">
+                    🧪 Test JSON
+                </button>
+            </div>
+
+            <div class="list-group">
+                {% for notificacion in notificaciones %}
+                    <div class="list-group-item {% if not notificacion.leida %}list-group-item-warning{% endif %}" data-id="{{ notificacion.id }}">
+                            <div class="d-flex justify-content-between align-items-center">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <h5 class="mb-0 fw-bold">
+                                        {% if notificacion.tipo == 'INVITACION_GRUPO' %}
+                                            👥 Invitación a Grupo
+                                        {% elif notificacion.tipo == 'NUEVA_ENCUESTA' %}
+                                            📊 Nueva Encuesta
+                                        {% elif notificacion.tipo == 'VOTACION_FINALIZADA' %}
+                                            📈 Votación Finalizada
+                                        {% elif notificacion.tipo == 'PROPUESTA_EVENTO' %}
+                                            📅 Propuesta de Evento
+                                        {% elif notificacion.tipo == 'NUEVA_VOTACION_EVENTO' %}
+                                            🗳️ Nueva Votación de Evento
+                                        {% elif notificacion.tipo == 'VOTACION_EVENTO_FINALIZADA' %}
+                                            🏆 Resultado de Votación
+                                        {% else %}
+                                            🔔 {{ notificacion.get_tipo_display }}
+                                        {% endif %}
+                                    </h5>
+                                </div>
+                                <p class="mb-2">{{ notificacion.mensaje }}</p>
+                                <small class="text-muted">
+                                    hace {{ notificacion.fecha_hora|timesince }}
+                                </small>
+                            </div>
+                            
+                            <div class="d-flex gap-2 ms-3">
+                                {% if notificacion.tipo == 'INVITACION_GRUPO' and notificacion.grupo_invitation %}
+                                    <form method="post" action="{% url 'grupo:aceptar_invitacion' inv_pk=notificacion.grupo_invitation.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-success btn-sm" title="Aceptar invitación">
+                                            ✅
+                                        </button>
+                                    </form>
+                                    <form method="post" action="{% url 'grupo:rechazar_invitacion' inv_pk=notificacion.grupo_invitation.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger btn-sm" title="Rechazar invitación">
+                                             
+                                        </button>
+                                    </form>
+                                {% elif notificacion.tipo == 'NUEVA_ENCUESTA' and notificacion.encuesta %}
+                                    <a href="{% url 'encuesta:encuesta_detalle' pk=notificacion.encuesta.id_encuesta %}" 
+                                       class="btn btn-primary btn-sm" title="Participar en encuesta">
+                                        📊
+                                    </a>
+                                {% elif notificacion.tipo == 'NUEVA_VOTACION_EVENTO' and notificacion.encuesta %}
+                                    <a href="{% url 'encuesta:encuesta_detalle' pk=notificacion.encuesta.id_encuesta %}" 
+                                       class="btn btn-warning btn-sm" title="Votar por fecha del evento">
+                                        🗳️
+                                    </a>
+                                {% elif notificacion.tipo == 'VOTACION_FINALIZADA' and notificacion.encuesta %}
+                                    <a href="{% url 'encuesta:encuesta_resultados' pk=notificacion.encuesta.id_encuesta %}" 
+                                       class="btn btn-info btn-sm" title="Ver resultados">
+                                        📈
+                                    </a>
+                                {% elif notificacion.tipo == 'VOTACION_EVENTO_FINALIZADA' and notificacion.url_accion %}
+                                    <a href="{{ notificacion.url_accion }}" 
+                                       class="btn btn-success btn-sm" title="Ver evento confirmado">
+                                        🏆
+                                    </a>
+                                {% elif notificacion.evento %}
+                                    <a href="{% url 'evento:detalle' notificacion.evento.id %}" 
+                                       class="btn btn-primary btn-sm" title="Ver evento">
+                                        👁
+                                    </a>
+                                {% elif notificacion.grupo %}
+                                    <a href="{% url 'grupo:detalle' notificacion.grupo.id %}" 
+                                       class="btn btn-primary btn-sm" title="Ver grupo">
+                                        👁
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <div class="mb-3" style="font-size: 3rem;">🔕</div>
+                <h4>No tienes notificaciones</h4>
+                <p class="text-muted">Cuando recibas invitaciones, aparecerán aquí.</p>
+            </div>
+        {% endif %}
+        
+        <div class="mt-4">
+            <a href="{% url 'home' %}" class="btn-pill-style-light">
+                ← Volver al Inicio
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // CSRF Token
+    const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    
+    // TEST: Test JSON button
+    const testJsonBtn = document.getElementById('test-json-btn');
+    if (testJsonBtn) {
+        testJsonBtn.addEventListener('click', function() {
+            console.log('🧪 Testing simple JSON response...');
+            
+            fetch(`{% url 'notificacion:test_json' %}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': csrftoken
+                }
+            })
+            .then(response => {
+                console.log('🧪 Test Response status:', response.status);
+                return response.text();
+            })
+            .then(responseText => {
+                console.log('🧪 Test Raw response:', responseText);
+                try {
+                    const data = JSON.parse(responseText);
+                    console.log('🧪 Test Parsed JSON:', data);
+                    alert('Prueba exitosa: ' + data.message);
+                } catch (e) {
+                    console.error('🧪 Test JSON parse error:', e);
+                    alert('Error de análisis JSON: ' + responseText);
+                }
+            })
+            .catch(error => {
+                console.error('🧪 Test Fetch error:', error);
+                alert('Error de prueba: ' + error.message);
+            });
+        });
+    }
+
+    // Marcar todas como leídas
+    const markAllForm = document.getElementById('mark-all-form');
+    if (markAllForm) {
+        markAllForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            fetch(`{% url 'notificacion:marcar_leida' %}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': csrftoken
+                },
+                body: 'id=all'
+            })
+            .then(response => {
+                console.log('🔍 Response status:', response.status);
+                console.log('🔍 Response headers:', response.headers);
+                console.log('🔍 Response ok:', response.ok);
+                
+                // Verificar si la respuesta es realmente JSON
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                return response.text(); // Primero obtener como texto para debuggear
+            })
+            .then(responseText => {
+                console.log('🔍 Raw response text:', responseText);
+                
+                try {
+                    const data = JSON.parse(responseText);
+                    console.log('🔍 Parsed JSON:', data);
+                    
+                    if (data.status === 'ok') {
+                        // Remover todas las clases y badges de no leído
+                        document.querySelectorAll('.list-group-item-warning').forEach(item => {
+                            item.classList.remove('list-group-item-warning');
+                        });
+                        document.querySelectorAll('.badge').forEach(badge => {
+                            badge.remove();
+                        });
+                        markAllForm.style.display = 'none';
+                        
+                        // Mostrar mensaje de éxito
+                        const alertDiv = document.createElement('div');
+                        alertDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
+                        alertDiv.innerHTML = `✅ ${data.count || 'Todas las'} notificaciones han sido marcadas como leídas <button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+                        markAllForm.parentElement.appendChild(alertDiv);
+                    } else {
+                        console.error('  Response status not ok:', data);
+                        alert('Error: ' + (data.message || 'Error desconocido'));
+                    }
+                } catch (parseError) {
+                    console.error('  JSON parse error:', parseError);
+                    console.error('  Response text that failed to parse:', responseText);
+                    alert('Error: Respuesta del servidor no válida');
+                }
+            })
+            .catch(error => {
+                console.error('  Fetch error:', error);
+                alert('Error al marcar las notificaciones como leídas: ' + error.message);
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

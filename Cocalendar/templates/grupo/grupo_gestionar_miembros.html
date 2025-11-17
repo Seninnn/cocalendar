@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gestionar Miembros de {{ grupo.titulo }}{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="card-minimal">
+        <h1 class="page-title">Gestionar Miembros</h1>
+        <p class="settings-description">{{ grupo.titulo }}</p>
+        
+        {# Bloque de Mensajes #}
+        {% if messages %}
+            <div class="message-container mb-lg">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} mb-sm">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        
+        <h2 class="settings-section-title">Invitar Nuevo Miembro</h2>
+        
+        <div class="group-card">
+            <form method="POST" action="{% url 'grupo:gestionar_miembros' pk=grupo.pk %}">
+                {% csrf_token %}
+                
+                <input type="hidden" name="action" value="send_invitation"> 
+                
+                <div class="form-group mb-3">
+                    <label for="{{ add_form.invitee_identifier.id_for_label }}" class="form-label">
+                        {{ add_form.invitee_identifier.label }}:
+                    </label>
+                    {{ add_form.invitee_identifier }} 
+                    
+                    {% for error in add_form.invitee_identifier.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                <div class="group-actions">
+                    <button type="submit" class="btn-pill-style-dark">
+                        📨 Enviar Invitación
+                    </button>
+                </div>
+            </form>
+        </div>
+
+
+        <h2 class="settings-section-title">Miembros Actuales ({{ miembros.count }})</h2>
+        
+        {% for miembro in miembros %}
+            <div class="group-card">
+                <div class="group-info">
+                    <span class="group-name">
+                        {% if miembro == grupo.id_admin %}
+                            👑 {{ miembro.nombre }} (Administrador)
+                        {% else %}
+                            👤 {{ miembro.nombre }}
+                        {% endif %}
+                    </span>
+                    {% if miembro == grupo.id_admin %}
+                        <span class="group-description">Creador del grupo</span>
+                    {% else %}
+                        <span class="group-description">Miembro del grupo</span>
+                    {% endif %}
+                </div>
+                
+                {% if miembro != grupo.id_admin %}
+                    <div class="group-actions">
+                        <form method="POST" action="{% url 'grupo:gestionar_miembros' pk=grupo.pk %}" onsubmit="return confirm('¿Estás seguro de que deseas eliminar a {{ miembro.nombre }} del grupo?');">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="remove">
+                            <input type="hidden" name="member_id" value="{{ miembro.pk }}">
+                            <button type="submit" class="btn-pill-style-danger" title="Eliminar Miembro">
+                                🗑️ Eliminar
+                            </button>
+                        </form>
+                    </div>
+                {% endif %}
+            </div>
+        {% empty %}
+            <div class="group-card">
+                <div class="group-info">
+                    <span class="group-description">No hay miembros para gestionar.</span>
+                </div>
+            </div>
+        {% endfor %}
+
+
+        <div class="group-actions">
+            <a href="{% url 'grupo:detalle' pk=grupo.pk %}" class="btn-pill-style-light">
+                ← Volver
+            </a>
+        </div>
+        
+    </div>
+</div>
+{% endblock content %}

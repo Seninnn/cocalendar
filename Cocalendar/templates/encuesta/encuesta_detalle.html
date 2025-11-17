@@ -1,0 +1,124 @@
+{% extends 'base.html' %} 
+{% load static %} 
+{% load i18n %} 
+
+{% block title %}Detalle de Encuesta: {{ encuesta.pregunta }}{% endblock %} 
+
+{% block content %}
+
+<div class="page-container">
+    <div class="card-minimal">
+        
+        <h1 class="page-title">{{ encuesta.pregunta }}</h1>
+        <p class="settings-description">
+            Creada por: {{ encuesta.creador.username }} | Tipo: {{ encuesta.get_tipo_display }}
+        </p>
+
+            {% if messages %}
+            <div class="messages-container">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}                                     </div>
+                {% endfor %}                 </div>
+            {% endif %}             
+            
+            {% now "Y-m-d H:i:s" as now_date %}             
+            
+            {% if encuesta.votacion_cerrada %}
+            <div class="alert alert-danger text-center" role="alert">
+                <i class="bi bi-lock-fill me-2"></i> ¡Votación Cerrada! Esta encuesta ha finalizado y sus resultados son definitivos.</div>
+            {% elif encuesta.fecha_limite_votacion and encuesta.fecha_limite_votacion|date:"Y-m-d H:i:s" < now_date %}                 
+            <div class="alert alert-warning text-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> El límite de votación ha expirado ({{ encuesta.fecha_limite_votacion|date:"j N Y, H:i" }}). El sistema está procesando el cierre. Por favor, recarga la página para ver el estado final.</div>
+            {% else %}                 
+                {% if encuesta.fecha_limite_votacion %}
+                    <div class="group-card">
+                        <div class="group-info">
+                            <span class="group-name">⏰ Límite para votar</span>
+                            <span class="group-description">{{ encuesta.fecha_limite_votacion|date:"j N Y, H:i" }}</span>
+                        </div>
+                    </div>
+                {% endif %}
+                
+                {% if ha_votado %}
+                    <div class="group-card" style="border-left: 4px solid #28a745; background-color: #d4edda;">
+                        <div class="group-info">
+                            <span class="group-name">✓ Ya has votado</span>
+                            <span class="group-description">Puedes cambiar tu voto seleccionando otra opción.</span>
+                        </div>
+                    </div>
+                {% endif %}
+                
+                <h2 class="settings-section-title">Opciones disponibles</h2>
+                
+                <form method="post" action="{% url 'encuesta:votar_encuesta' pk=encuesta.pk %}">
+                {% csrf_token %}
+                
+                {% for opcion_data in opciones %}                     
+                    <div class="group-card {% if opcion_data.usuario_voto %}selected-option{% endif %}">
+                        <label for="opcion-{{ opcion_data.pk }}" class="group-info-link" style="cursor: pointer;">
+                            <input type="radio" 
+                                name="opcion_id" 
+                                id="opcion-{{ opcion_data.pk }}" 
+                                value="{{ opcion_data.pk }}"
+                                {% if opcion_data.usuario_voto %}checked{% endif %}
+                                style="margin-right: 10px;"
+                            />
+                            <span class="group-name">
+                                {% if opcion_data.es_evento %}
+                                    {% if opcion_data.fecha_inicio %}
+                                        📅 {{ opcion_data.fecha_inicio|date:"j N Y, H:i" }}
+                                    {% endif %}
+                                    {% if opcion_data.fecha_fin %}
+                                        a {{ opcion_data.fecha_fin|date:"j N Y, H:i" }}
+                                    {% endif %}
+                                {% else %}
+                                    {{ opcion_data.texto_opcion }}
+                                {% endif %}
+                            </span>
+                            <span class="group-description">
+                                Votos: {{ opcion_data.votos_count }}
+                                {% if opcion_data.usuario_voto %} • Tu voto actual{% endif %}
+                            </span>
+                        </label>
+                    </div>                     
+                {% empty %}
+                    <div class="group-card">
+                        <div class="group-info">
+                            <span class="group-description">No hay opciones disponibles para esta encuesta.</span>
+                        </div>
+                    </div>
+                {% endfor %}
+                
+                <div class="group-actions">
+                    <button type="submit" class="btn-pill-style-dark">
+                        {% if ha_votado %}
+                            💾 Actualizar Voto
+                        {% else %}
+                            🗳️ Votar
+                        {% endif %}
+                    </button>
+                </div>
+            </form>
+            {% endif %}
+        
+        <div class="group-actions">
+            <a href="{% url 'encuesta:encuesta_resultados' pk=encuesta.pk %}" class="btn-pill-style-dark">
+                📊 Ver Resultados
+            </a>
+            
+            {% if user == encuesta.creador %}
+                <a href="{% url 'encuesta:encuesta_eliminar' pk=encuesta.pk %}" class="btn-pill-style-danger">
+                    🗑️ Eliminar
+                </a>
+            {% endif %}
+            
+            <a href="{% url 'encuesta:encuesta_listado' %}" class="btn-pill-style-light">
+                ← Volver
+            </a>
+        </div>
+        
+    </div>
+</div>
+
+{% endblock %}

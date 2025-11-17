@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Registro de Usuario{% endblock %}
+
+{% block content %}
+    <div class="page-container">
+        <div class="card-minimal">
+            <div class="login-header">
+                <img src="{% static 'img/logo.png' %}" alt="CoCalendar" class="welcome-logo">
+                <h1>Crea tu Cuenta</h1>
+            </div>
+        
+        <form method="post" class="login-form">
+            {% csrf_token %}
+            
+            {% for field in form %}
+                <input type="{{ field.field.widget.input_type }}" 
+                       name="{{ field.name }}" 
+                       id="{{ field.id_for_label }}" 
+                       placeholder="{{ field.field.widget.attrs.placeholder }}"
+                       class="input-pill-style"
+                       required 
+                       {% if field.field.max_length %}
+                           maxlength="{{ field.field.max_length }}"
+                       {% endif %}
+                >
+                
+                {% for error in field.errors %}
+                    <p class="error-text">{{ error }}</p>
+                {% endfor %}
+            {% endfor %}
+
+            {% for error in form.non_field_errors %}
+                <p class="error-text">{{ error }}</p>
+            {% endfor %}
+            
+            <button type="submit" class="btn-pill-style-dark">Regístrate</button>
+        </form>
+
+        <p class="mt-md" style="color: var(--color-text-dark);">
+            ¿Ya tienes cuenta?
+            <a href="{% url 'login' %}" class="font-weight-bold" style="color: var(--color-pill-dark);">Iniciar Sesión</a>
+        </p>
+        </div>
+    </div>
+{% endblock %}

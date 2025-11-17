@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}
+    {% if object %}
+        Editar Evento
+    {% else %}
+        Crear Evento
+    {% endif %}
+{% endblock %}
+
+{% block extra_head %}
+{# CSS específico si es necesario #}
+{% endblock %}
+
+{% block content %}
+    <div class="card-minimal">
+        <h1 class="page-title">
+            {% if object %}
+                📝 Editar Evento: {{ object.titulo|capfirst }}
+            {% else %}
+                ✨ Crear Nuevo Evento
+            {% endif %}
+        </h1>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert {% if message.tags %}alert-{{ message.tags }}{% else %}alert-info{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        
+        <form method="post" class="form-horizontal" id="evento-form">
+            {% csrf_token %}
+            
+            {% for error in form.non_field_errors %}
+                <div class="alert alert-danger">{{ error }}</div>
+            {% endfor %}
+            
+            {# ERRORES DEL FORMSET GENERAL #}
+            {% if opciones_formset.non_form_errors %}
+                {% for error in opciones_formset.non_form_errors %}
+                    <div class="alert alert-danger">Error de Formulario de Opciones: {{ error }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <h2 class="settings-section-title">Información Básica</h2>
+            
+            <div class="form-group">
+                <label class="form-label" for="{{ form.titulo.id_for_label }}">{{ form.titulo.label }}</label>
+                {{ form.titulo }}
+                {% if form.titulo.errors %}
+                    <small class="error-text">{{ form.titulo.errors }}</small>
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="{{ form.descripcion.id_for_label }}">{{ form.descripcion.label }}</label>
+                {{ form.descripcion }}
+                {% if form.descripcion.errors %}
+                    <small class="error-text">{{ form.descripcion.errors }}</small>
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="{{ form.lugar.id_for_label }}">{{ form.lugar.label }}</label>
+                {{ form.lugar }}
+                {% if form.lugar.errors %}
+                    <small class="error-text">{{ form.lugar.errors }}</small>
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="{{ form.id_grupo.id_for_label }}">{{ form.id_grupo.label }}</label>
+                {{ form.id_grupo }}
+                {% if form.id_grupo.errors %}
+                    <small class="error-text">{{ form.id_grupo.errors }}</small>
+                {% endif %}
+            </div>
+
+            <hr class="settings-divider">
+
+            <h2 class="settings-section-title">🎯 Tipo de Evento</h2>
+            <div class="tipo-evento-info" style="background: #f8f9fa; border-left: 4px solid #007bff; padding: 15px; margin-bottom: 20px; border-radius: 5px;">
+                <p style="margin: 0; font-size: 14px; color: #495057;">
+                    <strong>Fecha Fija:</strong> El evento tendrá una fecha y hora específica.<br>
+                    <strong>Opciones Sugeridas:</strong> Los miembros del grupo votarán entre varias opciones de fecha/hora.
+                </p>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="{{ form.tipo.id_for_label }}">{{ form.tipo.label }}</label>
+                {{ form.tipo }}
+                {% if form.tipo.errors %}
+                    <small class="error-text">{{ form.tipo.errors }}</small>
+                {% endif %}
+            </div>
+
+            <hr class="settings-divider">
+
+            {# CONTENEDOR DE FECHA FIJA (Definido) #}
+            <div id="fechas-definidas-container" style="display: block;">
+                <h2 class="settings-section-title">📅 Fecha y Hora Única</h2>
+                <div style="background: #e7f3ff; border-left: 4px solid #007bff; padding: 15px; margin-bottom: 20px; border-radius: 5px;">
+                    <p style="margin: 0; font-size: 14px; color: #495057;">
+                        💡 <strong>Evento con fecha fija:</strong> Define la fecha y hora exacta del evento. Todos los miembros del grupo recibirán esta información.
+                    </p>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.fecha_inicio.id_for_label }}">
+                        🕐 {{ form.fecha_inicio.label }}
+                    </label>
+                    {{ form.fecha_inicio }}
+                    {% if form.fecha_inicio.errors %}
+                        <small class="error-text">{{ form.fecha_inicio.errors }}</small>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.fecha_fin.id_for_label }}">
+                        🕐 {{ form.fecha_fin.label }}
+                    </label>
+                    {{ form.fecha_fin }}
+                    {% if form.fecha_fin.errors %}
+                        <small class="error-text">{{ form.fecha_fin.errors }}</small>
+                    {% endif %}
+                </div>
+            </div>
+
+            {# CONTENEDOR DE OPCIONES SUGERIDAS (Propuesto) #}
+            <div id="opciones-sugeridas-container" style="display: none;">
+                <h2 class="settings-section-title">🗳️ Opciones Sugeridas de Fecha/Hora</h2>
+                <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin-bottom: 20px; border-radius: 5px;">
+                    <p style="margin: 0; font-size: 14px; color: #495057;">
+                        💡 <strong>Evento con votación:</strong> Crea múltiples opciones de fecha/hora para que los miembros del grupo voten por la mejor opción.
+                    </p>
+                </div>
+                
+                {#    CAMPO DE LÍMITE DE VOTACIÓN #}
+                <div class="form-group" id="limite-votacion-field" style="background: #fff; border: 2px solid #ffc107; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <label class="form-label" for="{{ form.fecha_limite_votacion.id_for_label }}">
+                        ⏰ {{ form.fecha_limite_votacion.label }}
+                    </label>
+                    <small style="display: block; color: #6c757d; margin-bottom: 10px;">
+                        Fecha y hora límite para que los miembros voten. Después de esta fecha, la votación se cerrará automáticamente.
+                    </small>
+                    {{ form.fecha_limite_votacion }}
+                    {% if form.fecha_limite_votacion.errors %}
+                        <small class="error-text">{{ form.fecha_limite_votacion.errors }}</small>
+                    {% endif %}
+                </div>
+                
+                {{ opciones_formset.management_form }}
+                
+                <div id="formset-container">
+                    {% for form_opcion in opciones_formset %}
+                        <div class="formset-item" data-form-index="{{ forloop.counter0 }}">
+                            {% if form_opcion.instance.pk %}
+                                {{ form_opcion.id }}
+                            {% endif %}
+                            
+                            <div class="form-group">
+                                <label class="form-label" for="{{ form_opcion.fecha_inicio.id_for_label }}">Fecha y Hora de Inicio</label>
+                                {{ form_opcion.fecha_inicio }}
+                                {% if form_opcion.fecha_inicio.errors %}
+                                    <small class="error-text">{{ form_opcion.fecha_inicio.errors }}</small>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label" for="{{ form_opcion.fecha_fin.id_for_label }}">Fecha y Hora de Fin</label>
+                                {{ form_opcion.fecha_fin }}
+                                {% if form_opcion.fecha_fin.errors %}
+                                    <small class="error-text">{{ form_opcion.fecha_fin.errors }}</small>
+                                {% endif %}
+                            </div>
+                            
+                            {% if form_opcion.instance.pk %}
+                                <div class="form-group">
+                                    <label for="{{ form_opcion.DELETE.id_for_label }}" class="delete-checkbox-container">Eliminar esta opción:</label>
+                                    {{ form_opcion.DELETE }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                <button type="button" id="add-opcion-btn" class="btn-pill-style-dark">
+                    ➕ Agregar Otra Opción
+                </button>
+            </div>
+
+            <hr class="settings-divider">
+
+            <div class="form-actions">
+                <button type="submit" class="btn-pill-style-dark">
+                    {% if object %}
+                        💾 Guardar Cambios
+                    {% else %}
+                        ✨ Crear Evento
+                    {% endif %}
+                </button>
+                
+                <a href="{% url 'calendario:ver_calendario' %}" class="btn-pill-style-light">
+                    ← Volver
+                </a>
+            </div>
+        </form>
+    </div>
+
+    {# Template para formulario vacío - usado por JavaScript #}
+    <script type="text/template" id="empty-form-template">
+        <div class="formset-item" style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px; border: 2px dashed #dee2e6;">
+            <h4 style="color: var(--color-text-dark); margin-bottom: 15px;">📅 Opción de Fecha #<span class="option-number">__new_id__</span></h4>
+            
+            <div class="form-group">
+                <label class="form-label" for="id_opciones_fecha-__prefix__-fecha_inicio">🕐 Fecha y Hora de Inicio</label>
+                <input type="datetime-local" name="opciones_fecha-__prefix__-fecha_inicio" id="id_opciones_fecha-__prefix__-fecha_inicio" class="input-pill-style" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="id_opciones_fecha-__prefix__-fecha_fin">🕐 Fecha y Hora de Fin</label>
+                <input type="datetime-local" name="opciones_fecha-__prefix__-fecha_fin" id="id_opciones_fecha-__prefix__-fecha_fin" class="input-pill-style" required>
+            </div>
+            
+            <input type="hidden" name="opciones_fecha-__prefix__-id" id="id_opciones_fecha-__prefix__-id">
+            
+            <div class="form-group" style="margin-top: 15px;">
+                <button type="button" class="btn-pill-style-danger btn-sm" onclick="window.CoCalendar.modules.eventoForm.removeFormsetOption(this)" style="font-size: 12px;">
+                    🗑️ Eliminar esta opción
+                </button>
+            </div>
+            
+            <hr class="settings-divider" style="margin: 20px 0;">
+        </div>
+    </script>
+
+    {# JavaScript movido a main.js - módulo eventoForm #}
+
+{% endblock %}
+
+{% block extra_body %}
+<!-- JavaScript manejado por el módulo en main.js -->
+{% endblock %}

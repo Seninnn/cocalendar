@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Mis Grupos{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="card-minimal">
+        
+        <h1 class="page-title">{{ titulo_pagina }}</h1>
+
+        {% if messages %}
+            <div class="messages-container">
+            {% for message in messages %}
+                <p class="alert alert-{{ message.tags }}">{{ message }}</p>
+            {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if grupos %}
+            <div class="group-list">
+                {% for grupo in grupos %}
+                    <div class="group-card" style="border-left: 5px solid {{ grupo.color|default:'#ccc' }};">
+                        
+                        <a href="{% url 'grupo:detalle' pk=grupo.pk %}" class="group-info-link">
+                            <span class="group-title">{{ grupo.titulo }}</span>
+                            <span class="group-creator">
+                                Administrador: 
+                                <span class="creator-name">{{ grupo.id_admin.nombre }}</span>
+                            </span>
+                        </a>
+
+                        <div class="group-actions">
+                            {% if grupo.id_admin == user %}
+                                <a href="{% url 'grupo:editar' pk=grupo.pk %}" class="action-button edit-button" title="Editar Grupo">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            {% endif %}
+                            
+                            <i class="fas fa-chevron-right chevron-icon"></i>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>Aún no eres miembro ni has creado ningún grupo.</p>
+            </div>
+        {% endif %}
+        
+        <div class="action-bar">
+            <a href="{% url 'grupo:crear' %}" class="btn-pill-style-dark">
+                ➕ Crear Nuevo Grupo
+            </a>
+        </div>
+        
+        <div class="group-actions">
+            <a href="{% url 'home' %}" class="btn-pill-style-light">
+                ← Volver
+            </a>
+        </div>
+        
+    </div>
+</div>
+
+    <style> /* ... Estilos CSS de grupo_lista.html ... */ </style>
+{% endblock %}

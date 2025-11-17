@@ -1,0 +1,59 @@
+{% extends "base.html" %} 
+{% load static %}
+
+{% block title %}Eliminar Encuesta{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="card-minimal">
+        
+        <h1 class="page-title">🗑️ Confirmar Eliminación</h1>
+        
+        <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 20px; margin-bottom: 30px; border-radius: 8px;">
+            <p style="margin: 0 0 15px 0; font-size: 16px; color: #856404;">
+                <strong>⚠️ Estás a punto de eliminar la encuesta:</strong>
+            </p>
+            <h2 style="color: var(--color-text-dark); margin: 10px 0; font-size: 24px;">
+                📊 "{{ encuesta.pregunta|default:'Encuesta sin título' }}"
+            </h2>
+            <p style="margin: 10px 0; color: #856404; font-size: 14px;">
+                <strong>Creada por:</strong> {{ encuesta.creador.nombre|default:'Desconocido' }} | 
+                <strong>Tipo:</strong> {{ encuesta.get_tipo_display|default:'N/A' }}
+            </p>
+            <div style="background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 5px; padding: 15px; margin-top: 15px;">
+                <p style="margin: 0; color: #721c24; font-weight: 500;">
+                    <i class="fas fa-exclamation-triangle"></i> 
+                    <strong>Esta acción es IRREVERSIBLE.</strong> Se eliminarán:
+                </p>
+                <ul style="margin: 10px 0 0 20px; color: #721c24;">
+                    <li>La pregunta de la encuesta</li>
+                    <li>Todas las opciones de respuesta</li>
+                    <li>Los votos de los participantes</li>
+                    <li>Las estadísticas y resultados</li>
+                </ul>
+            </div>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="form-actions">
+                <button type="submit" class="btn-pill-style-danger">
+                    <i class="fas fa-trash-alt"></i> Sí, Eliminar Encuesta
+                </button>
+                
+                <a href="{% url 'encuesta:encuesta_detalle' pk=encuesta.pk %}" class="btn-pill-style-light">
+                    <i class="fas fa-arrow-left"></i> Cancelar y Volver
+                </a>
+            </div>
+            
+        </form>
+        
+    </div>
+</div>
+{% endblock %}
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

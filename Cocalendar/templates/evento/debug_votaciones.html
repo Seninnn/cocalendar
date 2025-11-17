@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Debug Votaciones{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="card-minimal">
+        <h1 class="page-title">🔍 Debug - Estado de Votaciones</h1>
+        
+        <div class="alert alert-info">
+            <strong>Hora actual:</strong> {{ ahora|date:"d/m/Y H:i:s" }}
+        </div>
+        
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        
+        <!-- Eventos Propuestos (Votación Activa) -->
+        <div class="mb-4">
+            <h3>🗳️ Eventos con Votación ({{ eventos_propuestos|length }})</h3>
+            {% if eventos_propuestos %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Evento</th>
+                                <th>Límite Votación</th>
+                                <th>Estado</th>
+                                <th>¿Vencida?</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in eventos_propuestos %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ item.evento.titulo }}</strong><br>
+                                        <small class="text-muted">ID: {{ item.evento.pk }}</small>
+                                    </td>
+                                    <td>
+                                        {% if item.encuesta %}
+                                            {{ item.encuesta.fecha_limite_votacion|date:"d/m/Y H:i" }}
+                                        {% else %}
+                                            <span class="text-danger">  Sin encuesta</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if item.encuesta %}
+                                            {% if item.encuesta.votacion_cerrada %}
+                                                <span class="badge bg-success">🟢 Cerrada</span>
+                                            {% else %}
+                                                <span class="badge bg-warning">🔴 Activa</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="badge bg-danger">  Error</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if item.vencida %}
+                                            <span class="text-danger">⏰ SÍ</span>
+                                        {% else %}
+                                            <span class="text-success">✅ NO</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if item.encuesta %}
+                                            <a href="{% url 'encuesta:encuesta_detalle' pk=item.encuesta.id_encuesta %}" 
+                                               class="btn btn-primary btn-sm">Ver Votación</a>
+                                        {% endif %}
+                                        <a href="{% url 'evento:detalle' pk=item.evento.pk %}" 
+                                           class="btn btn-secondary btn-sm">Ver Evento</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted">No hay eventos con votación activa.</p>
+            {% endif %}
+        </div>
+        
+        <!-- Eventos Definidos por Votación -->
+        <div class="mb-4">
+            <h3>🏆 Eventos Confirmados por Votación ({{ eventos_definidos_votacion|length }})</h3>
+            {% if eventos_definidos_votacion %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Evento</th>
+                                <th>Fecha Final</th>
+                                <th>Grupo</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in eventos_definidos_votacion %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ item.evento.titulo }}</strong><br>
+                                        <small class="text-muted">ID: {{ item.evento.pk }}</small>
+                                    </td>
+                                    <td>
+                                        <strong>{{ item.evento.fecha_inicio|date:"d/m/Y H:i" }}</strong><br>
+                                        <small class="text-muted">hasta {{ item.evento.fecha_fin|date:"H:i" }}</small>
+                                    </td>
+                                    <td>{{ item.evento.id_grupo.nombre }}</td>
+                                    <td>
+                                        <a href="{% url 'evento:detalle' pk=item.evento.pk %}" 
+                                           class="btn btn-success btn-sm">Ver Evento</a>
+                                        <a href="{% url 'encuesta:encuesta_resultados' pk=item.encuesta.id_encuesta %}" 
+                                           class="btn btn-info btn-sm">Ver Resultados</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted">No hay eventos confirmados por votación.</p>
+            {% endif %}
+        </div>
+        
+        <!-- Votaciones Vencidas Pendientes -->
+        <div class="mb-4">
+            <h3>⏰ Votaciones Vencidas Sin Procesar ({{ votaciones_vencidas|length }})</h3>
+            {% if votaciones_vencidas %}
+                <div class="alert alert-warning">
+                    <strong>⚠️ Atención:</strong> Estas votaciones han vencido pero no se han procesado automáticamente.
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Evento</th>
+                                <th>Límite Votación</th>
+                                <th>Tiempo Vencido</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for encuesta in votaciones_vencidas %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ encuesta.id_evento.titulo }}</strong><br>
+                                        <small class="text-muted">ID: {{ encuesta.id_evento.pk }}</small>
+                                    </td>
+                                    <td>{{ encuesta.fecha_limite_votacion|date:"d/m/Y H:i" }}</td>
+                                    <td>
+                                        {% now "U" as current_timestamp %}
+                                        <span class="text-danger">
+                                            {{ encuesta.fecha_limite_votacion|timeuntil:ahora }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Botón para procesar manualmente -->
+                <form method="post" class="mt-3">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-warning">
+                        ⚡ Procesar Votaciones Vencidas Ahora
+                    </button>
+                </form>
+            {% else %}
+                <div class="alert alert-success">
+                    ✅ No hay votaciones vencidas pendientes de procesar.
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- Acciones Generales -->
+        <div class="mt-4">
+            <h4>🔧 Acciones</h4>
+            <a href="{% url 'calendario:lista' %}" class="btn btn-primary">Ver Calendario</a>
+            <a href="{% url 'evento:evento_listado' %}" class="btn btn-secondary">Lista de Eventos</a>
+            <button onclick="window.location.reload()" class="btn btn-info">🔄 Refrescar</button>
+        </div>
+        
+        <!-- Información de Comandos -->
+        <div class="mt-4">
+            <h4>💻 Comandos de Terminal</h4>
+            <div class="alert alert-light">
+                <strong>Verificar estado:</strong><br>
+                <code>python manage.py verificar_eventos_votacion</code><br><br>
+                <strong>Procesar votaciones vencidas:</strong><br>
+                <code>python manage.py procesar_votaciones_vencidas</code>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

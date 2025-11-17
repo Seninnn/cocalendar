@@ -1,0 +1,87 @@
+{% extends "base.html" %} 
+{% load static %}
+
+{% block title %}Ajustes de Usuario{% endblock %}
+
+{% block content %}
+
+    <div class="card-minimal"> <h1 class="page-title">⚙️ Ajustes de Cuenta</h1>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert {% if message.tags %}alert-{{ message.tags }}{% else %}alert-info{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <h2 class="settings-section-title">Información de Perfil</h2>
+        <form method="post" action="{% url 'ajustes' %}">
+            {% csrf_token %}
+            {% for field in user_form %}
+                <div class="form-group">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <small class="error-text">{{ field.errors }}</small>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" name="guardar_usuario_email" class="btn-pill-style-dark">
+                💾 Guardar Datos
+            </button>
+        </form>
+
+        <hr class="settings-divider">
+
+        <h2 class="settings-section-title">Cambiar Contraseña</h2>
+        <form method="post" action="{% url 'ajustes' %}">
+            {% csrf_token %}
+            {% for field in password_form %}
+                <div class="form-group">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <small class="error-text">{{ field.errors }}</small>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" name="guardar_contrasena" class="btn-pill-style-dark">
+                🔒 Cambiar Contraseña
+            </button>
+        </form>
+
+        <hr class="settings-divider">
+
+        <h2 class="settings-section-title">Días Libres / Bloqueados</h2>
+        <p class="settings-description">
+            Marca los días en los que no estás disponible para eventos grupales.
+        </p>
+        <form method="post" action="{% url 'ajustes' %}">
+            {% csrf_token %}
+            {{ dia_formset.management_form }}
+            
+            {% for form in dia_formset %}
+                <div class="formset-item">
+                    {{ form.id }}
+                    <label class="form-label" for="{{ form.fecha.id_for_label }}">Fecha:</label>
+                    {{ form.fecha }}
+                    
+                    {% if form.instance.pk %}
+                        <label for="{{ form.DELETE.id_for_label }}" class="delete-checkbox-container">Eliminar:</label>
+                        {{ form.DELETE }}
+                    {% endif %}
+
+                    {% if form.fecha.errors %}
+                        <small class="error-text">{{ form.fecha.errors.as_text }}</small>
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" name="guardar_dias_bloqueados" class="btn-pill-style-dark">
+                📅 Guardar Días Bloqueados
+            </button>
+        </form>
+    </div>
+
+{% endblock %}

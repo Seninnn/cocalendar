@@ -1,0 +1,59 @@
+{% extends "base.html" %} 
+{% load static %}
+
+{% block title %}Ingresa a tu calendario{% endblock %}
+
+{% block content %}
+    <div class="page-container">
+        <div class="card-minimal">
+            <div class="login-header">
+                <img src="{% static 'img/logo.png' %}" alt="CoCalendar" class="welcome-logo">
+                <h1>Ingresa a tu calendario</h1>
+            </div>
+        
+        <form method="post" class="login-form">
+            {% csrf_token %}
+            
+            {% for field in form %}
+                {% comment %} 
+                    Iteramos y mostramos los campos, usando una lógica simple para asignar placeholders 
+                    basados en el orden si el tipo de campo es el estándar (TextInput o PasswordInput).
+                {% endcomment %}
+                
+                {% if forloop.counter == 1 %}
+                    <label for="{{ field.id_for_label }}" class="hidden-label">{{ field.label }}</label>
+                    <input type="text" 
+                           name="{{ field.name }}" 
+                           id="{{ field.id_for_label }}" 
+                           placeholder="correo electronico" 
+                           class="input-pill-style" 
+                           required>
+
+                {% elif forloop.counter == 2 %}
+                    <label for="{{ field.id_for_label }}" class="hidden-label">{{ field.label }}</label>
+                    <input type="password" 
+                           name="{{ field.name }}" 
+                           id="{{ field.id_for_label }}" 
+                           placeholder="contraseña" 
+                           class="input-pill-style" 
+                           required>
+                {% endif %}
+                
+                {% for error in field.errors %}
+                    <p class="error-text">{{ error }}</p>
+                {% endfor %}
+            {% endfor %}
+            
+            <button type="submit" class="btn-pill-style-dark">Iniciar Sesion</button>
+            
+            <input type="hidden" name="next" value="{{ next }}">
+        </form>
+
+        <a href="{% url 'registro' %}" class="btn-pill-style-dark btn-register-style">Regístrate</a>
+
+        {% for error in form.non_field_errors %}
+            <p class="error-text">{{ error }}</p>
+        {% endfor %}
+        </div>
+    </div>
+{% endblock %}

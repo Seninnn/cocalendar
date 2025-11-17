@@ -1,0 +1,17 @@
+# pyrightconfig.json - Configuración para Pylance/Pyright
+{
+    "include": [
+        "."
+    ],
+    "exclude": [
+        "**/migrations",
+        "**/__pycache__",
+        "**/static",
+        "**/media"
+    ],
+    "reportMissingImports": false,
+    "reportMissingTypeStubs": false,
+    "reportGeneralTypeIssues": false,
+    "reportOptionalMemberAccess": false,
+    "pythonVersion": "3.8"
+}

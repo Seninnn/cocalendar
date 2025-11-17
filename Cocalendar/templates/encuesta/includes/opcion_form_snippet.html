@@ -1,0 +1,40 @@
+{% comment %} 
+    Este snippet renderiza un solo formulario de opción para texto o fecha.
+    La variable 'is_date_type' debe ser pasada como True (Fechas) o False (Texto).
+{% endcomment %}
+
+<div class="formset-item">
+    {% if form.non_field_errors %}
+        <div class="alert alert-warning">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="formset-row">
+        <div class="formset-field-full">
+            
+            {% if is_date_type %}
+                <label for="{{ form.fecha_inicio.id_for_label }}" style="display: none;">Fecha y Hora:</label>
+                {{ form.fecha_inicio }}
+                {{ form.fecha_inicio.errors }}
+                
+                <label for="{{ form.fecha_fin.id_for_label }}" style="display: none;">Fecha Fin (Opcional):</label>
+                {{ form.fecha_fin }}
+                {{ form.fecha_fin.errors }}
+            {% else %}
+                <label for="{{ form.texto_opcion.id_for_label }}" style="display: none;">Opción:</label>
+                {{ form.texto_opcion }}
+                {{ form.texto_opcion.errors }}
+            {% endif %}
+            
+        </div>
+        
+        <div class="formset-delete">
+            {# Renderiza campos ocultos (ID y ORDER) #}
+            {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+            {{ form.id }} 
+
+            {#    CLAVE: Envolvemos el campo DELETE en un div oculto para eliminar el checkbox visible. #}
+            <div class="d-none">
+                {{ form.DELETE }}
+            </div>
+        </div>
+</div>

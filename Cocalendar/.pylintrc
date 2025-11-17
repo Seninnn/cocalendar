@@ -1,0 +1,20 @@
+[MASTER]
+django-settings-module=Cocalendar.settings
+load-plugins=pylint_django
+
+[MESSAGES CONTROL]
+disable=
+    C0111,  # missing-docstring
+    C0103,  # invalid-name
+    R0903,  # too-few-public-methods
+    R0913,  # too-many-arguments
+    W0613,  # unused-argument
+    C0415,  # import-outside-toplevel
+    E1101,  # no-member
+    W0611,  # unused-import
+    
+[BASIC]
+good-names=i,j,k,ex,Run,_,id,pk
+
+[DESIGN]
+max-line-length=120

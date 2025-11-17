@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}
+    {% if form.instance.pk %}Editar Encuesta{% else %}Crear Encuesta{% endif %}
+{% endblock %}
+
+{% block content %}
+    
+    <div class="card-minimal">
+        <h1 class="page-title">
+            {% if form.instance.pk %}
+                📝 Editar Encuesta
+            {% else %}
+                📊 Crear Nueva Encuesta
+            {% endif %}
+        </h1>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert {% if message.tags %}alert-{{ message.tags }}{% else %}alert-info{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <h2 class="settings-section-title">Configuración de la Encuesta</h2>
+        
+        <form method="post" id="encuesta-form">
+            {% csrf_token %}
+
+            {# Mostrar errores de formulario no relacionados con campos #}
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                </div>
+            {% endif %}
+
+            {% for field in form.visible_fields %}
+                <div class="form-group">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {% if field.help_text %}
+                        <small class="settings-description">{{ field.help_text }}</small>
+                    {% endif %}
+                    {{ field }}
+                    {% if field.errors %}
+                        <small class="error-text">{{ field.errors }}</small>
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <hr class="settings-divider">
+            
+            <h2 class="settings-section-title">Opciones de Respuesta</h2>
+            <p class="settings-description">
+                Añade las opciones de respuesta para tu encuesta. Mínimo 2 opciones requeridas.
+            </p>
+            
+            <div id="formset-container">
+                {{ opcion_formset.management_form }}
+                
+                <div id="opciones-container">
+                    {% for form_option in opcion_formset %}
+                        <div class="formset-item">
+                            {{ form_option.id }}
+                            <div class="form-group">
+                                <label class="form-label" for="{{ form_option.texto_opcion.id_for_label }}">Opción {{ forloop.counter }}</label>
+                                {{ form_option.texto_opcion }}
+                                {% if form_option.texto_opcion.errors %}
+                                    <small class="error-text">{{ form_option.texto_opcion.errors }}</small>
+                                {% endif %}
+                            </div>
+                            
+                            {% if form_option.instance.pk %}
+                                <div class="delete-checkbox-container">
+                                    <label for="{{ form_option.DELETE.id_for_label }}">Eliminar:</label>
+                                    {{ form_option.DELETE }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <button type="button" id="add-option" class="btn-secondary mb-md">
+                ➕ Añadir Opción
+            </button>
+
+            <button type="submit" class="btn-submit w-100 mt-lg">
+                {% if form.instance.pk %}
+                    💾 Guardar Encuesta
+                {% else %}
+                    📊 Crear Encuesta
+                {% endif %}
+            </button>
+        </form>
+
+        <div class="action-bar mt-lg">
+            <a href="{% url 'encuesta:encuesta_listado' %}" class="btn-pill-style-light">← Volver</a>
+        </div>
+    </div>
+
+    {# Template para nuevas opciones dinámicas #}
+    <script type="text/template" id="empty_texto_form_template">
+        <div class="formset-item">
+            {{ opcion_formset.empty_form.id }}
+            <div class="form-group">
+                <label class="form-label" for="{{ opcion_formset.empty_form.texto_opcion.id_for_label }}">Nueva Opción</label>
+                {{ opcion_formset.empty_form.texto_opcion }}
+            </div>
+        </div>
+    </script>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Debug para encuestas - agregar después de que se cargue el DOM
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('🔧 ENCUESTA FORM DEBUG:');
+    console.log('- Formulario encuesta:', !!document.getElementById('encuesta-form'));
+    console.log('- Botón añadir:', !!document.getElementById('add-option'));
+    console.log('- Container formset:', !!document.getElementById('formset-container'));
+    console.log('- Container opciones:', !!document.getElementById('opciones-container'));
+    console.log('- Template vacío:', !!document.getElementById('empty_texto_form_template'));
+    
+    // Mostrar el contenido del template
+    const template = document.getElementById('empty_texto_form_template');
+    if (template) {
+        console.log('🔧 Contenido del template:', template.innerHTML);
+    }
+    
+    // Verificar management form
+    const managementForm = document.querySelector('input[name$="TOTAL_FORMS"]');
+    if (managementForm) {
+        console.log('🔧 Management form encontrado, valor inicial:', managementForm.value);
+    } else {
+        console.log('  Management form NO encontrado');
+    }
+});
+</script>
+{% endblock %}

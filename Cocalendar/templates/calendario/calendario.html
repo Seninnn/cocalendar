@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Calendario Cocalendar{% endblock %}
+
+{% block extra_head %}
+    <link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/main.min.css' rel='stylesheet' />
+    <style>
+        main {
+            min-height: calc(100vh - 80px); 
+            display: flex; 
+            flex-direction: column;
+            padding-bottom: 0 !important; 
+        }
+
+        .calendar-header {
+             margin-bottom: 20px;
+             flex-shrink: 0; 
+             display: flex;
+             justify-content: space-between;
+             align-items: center;
+        }
+
+        .group-actions-container {
+             display: flex;
+             gap: 10px;
+        }
+
+        .calendar-widget {
+            flex-grow: 1; 
+            padding: 20px;
+            background: white; 
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            min-height: 600px;
+        }
+
+        .fc {
+            height: 100% !important; 
+        }
+        
+        #calendar {
+            min-height: 500px;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+
+<div class="calendar-header">
+    <div class="group-actions-container">
+        <a href="{% url 'home' %}" class="btn-pill-style-light btn-volver">
+            ← Volver
+        </a>
+        <a href="{% url 'evento:evento_form' %}" class="btn-pill-style-dark btn-crear-evento">
+            ➕ Crear Evento
+        </a>        
+        <a href="{% url 'evento:evento_listado' %}" class="btn-pill-style-light">
+            📋 Ver Listado
+        </a>
+    </div>
+</div>
+
+<div class="calendar-widget" id='calendar'></div>
+
+{% endblock %}
+
+{% block extra_body %}
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/main.min.js'></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Iniciando calendario...');
+            
+            var calendarEl = document.getElementById('calendar');
+            
+            if (!calendarEl) {
+                console.error('  No se encontró el elemento #calendar');
+                return;
+            }
+            
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                locale: 'es',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,timeGridDay'
+                },
+                height: 'auto',
+                
+                // Usar la URL correcta de EventoFeedView
+                events: function(fetchInfo, successCallback, failureCallback) {
+                    console.log('📅 Cargando eventos reales...');
+                    
+                    // URL correcta basada en tus URLs de Django
+                    fetch('{% url "calendario:eventos_feed" %}')
+                        .then(response => {
+                            console.log('📡 Response status:', response.status, response.statusText);
+                            console.log('📡 Response URL:', response.url);
+                            
+                            if (!response.ok) {
+                                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            console.log('✅ Eventos recibidos:', data);
+                            console.log('📊 Cantidad de eventos:', data.length);
+                            
+                            // Verificar que los datos tengan el formato correcto
+                            if (Array.isArray(data)) {
+                                const eventosValidos = data.filter(evento => 
+                                    evento.title && evento.start
+                                );
+                                console.log('✅ Eventos válidos:', eventosValidos);
+                                successCallback(eventosValidos);
+                            } else {
+                                console.error('  Formato de datos incorrecto:', data);
+                                throw new Error('Los datos no son un array');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('  Error cargando eventos:', error);
+                            
+                            // Mostrar un mensaje de error más informativo
+                            calendarEl.innerHTML = `
+                                <div style="padding: 50px; text-align: center; color: #dc3545; border: 2px dashed #dc3545; border-radius: 10px;">
+                                    <h4>⚠️ No se pudieron cargar los eventos</h4>
+                                    <p><strong>Error:</strong> ${error.message}</p>
+                                    <p>Verifica que tengas eventos creados y que el servidor esté funcionando.</p>
+                                    <button onclick="location.reload()" style="padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                                        🔄 Intentar de nuevo
+                                    </button>
+                                </div>
+                            `;
+                            
+                            // No llamar successCallback para no mostrar eventos demo
+                            failureCallback(error);
+                        });
+                },
+                
+                eventClick: function(info) {
+                    console.log('🔗 Click en evento:', info.event.title, 'ID:', info.event.id);
+                    if (info.event.id) {
+                        window.location.href = `{% url 'evento:detalle' 0 %}`.replace('0', info.event.id);
+                    }
+                },
+                
+                dateClick: function(info) {
+                    console.log('📅 Click en fecha:', info.dateStr);
+                    window.location.href = `{% url 'evento:evento_form' %}?fecha=${info.dateStr}`;
+                },
+                
+                eventDidMount: function(info) {
+                    // Aplicar colores personalizados si existen
+                    if (info.event.extendedProps && info.event.extendedProps.color) {
+                        info.el.style.backgroundColor = info.event.extendedProps.color;
+                        info.el.style.borderColor = info.event.extendedProps.color;
+                    }
+                }
+            });
+            
+            calendar.render();
+            console.log('🎉 Calendario renderizado - esperando eventos...');
+        });
+    </script>
+{% endblock %}

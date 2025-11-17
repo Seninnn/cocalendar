@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Eliminar Grupo{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="card-minimal">
+        
+        <h1 class="page-title">🗑️ Confirmar Eliminación</h1>
+        
+        <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 20px; margin-bottom: 30px; border-radius: 8px;">
+            <p style="margin: 0 0 15px 0; font-size: 16px; color: #856404;">
+                <strong>⚠️ Estás a punto de eliminar el grupo:</strong>
+            </p>
+            <h2 style="color: {{ grupo.color|default:'#6D8B89' }}; margin: 10px 0; font-size: 24px;">
+                👥 {{ grupo.titulo }}
+            </h2>
+            <div style="background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 5px; padding: 15px; margin-top: 15px;">
+                <p style="margin: 0; color: #721c24; font-weight: 500;">
+                    <i class="fas fa-exclamation-triangle"></i> 
+                    <strong>Esta acción es IRREVERSIBLE.</strong> Se eliminarán:
+                </p>
+                <ul style="margin: 10px 0 0 20px; color: #721c24;">
+                    <li>Todos los miembros del grupo</li>
+                    <li>Los eventos asociados al grupo</li>
+                    <li>Las encuestas del grupo</li>
+                    <li>Todo el historial y datos</li>
+                </ul>
+            </div>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="form-actions">
+                <button type="submit" class="btn-pill-style-danger">
+                    <i class="fas fa-trash-alt"></i> Sí, Eliminar Grupo
+                </button>
+                
+                <a href="{% url 'grupo:detalle' pk=grupo.pk %}" class="btn-pill-style-light">
+                    <i class="fas fa-arrow-left"></i> Cancelar y Volver
+                </a>
+            </div>
+            
+        </form>
+        
+    </div>
+</div>
+{% endblock %}
